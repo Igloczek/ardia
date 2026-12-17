@@ -491,7 +491,9 @@ void InitializeLinuxLaunchConfig() {
     if (linux_app::ShouldLoadAppLibrary(launch_env)) {
       AppLibraryStorage().active = true;
       AppLibraryStorage().path = library_path;
-      command->AppendSwitch(switches::kNoStartupWindow);
+      if (command->GetSwitchValueASCII(switches::kAppId).empty()) {
+        command->AppendSwitch(switches::kNoStartupWindow);
+      }
       command->AppendSwitch(switches::kNoFirstRun);
       command->AppendSwitch(switches::kNoDefaultBrowserCheck);
       command->AppendSwitch(switches::kHideCrashRestoreBubble);

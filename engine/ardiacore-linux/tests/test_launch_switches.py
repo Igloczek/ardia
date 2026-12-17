@@ -200,6 +200,7 @@ inline Value::Value(DictValue&& value) : dict(std::make_shared<DictValue>(std::m
 }
 namespace switches {
 inline constexpr char kUserDataDir[] = "user-data-dir";
+inline constexpr char kAppId[] = "app-id";
 inline constexpr char kNoStartupWindow[] = "no-startup-window";
 inline constexpr char kNoFirstRun[] = "no-first-run";
 inline constexpr char kNoDefaultBrowserCheck[] = "no-default-browser-check";
@@ -448,6 +449,8 @@ int main(int argc, char** argv) {
     assert(!config.At("isolated").boolean);
   } else if (scenario == "app-library-data-dir") {
     assert(ardiacore::LinuxAppLibraryMode());
+    assert(command->HasSwitch("no-startup-window") ==
+           (std::getenv("FIXTURE_EXPECT_APP_WINDOW") == nullptr));
     const char* expected = std::getenv("FIXTURE_EXPECTED_DATA_DIR");
     assert(expected != nullptr);
     assert(command->GetSwitchValueNative("ardia-data-dir") == std::string(expected));
@@ -864,6 +867,18 @@ fn main() {
 
     def test_missing_document_root_is_null(self):
         self.run_case('null-directory', directory='')
+
+    def test_installed_app_shortcut_keeps_chromium_startup_in_the_same_profile(self):
+        bundle = self.root / 'app-shortcut'
+        bundle.mkdir()
+        (bundle / 'libardia_app.so').write_text('stub')
+        app = '--app-id=mldnpnnoiloahfhddhobgjeophloidmo'
+        env = {'FIXTURE_EXE_DIR': str(bundle), 'ARDIA_DATA_DIR': '/tmp/ardia-app',
+               'FIXTURE_EXPECTED_DATA_DIR': '/tmp/ardia-app'}
+        self.run_case('app-library-data-dir', '--profile-directory=Default', app,
+                      environment={**env, 'FIXTURE_EXPECT_APP_WINDOW': '1', 'FIXTURE_LAUNCH_ARG': app})
+        self.run_case('app-library-data-dir', '--app-id=', environment=env)
+        self.run_case('app-library-data-dir', '--', app, environment=env)
 
     def test_app_library_mode_supports_equals_and_space_separated_data_dir(self):
         bundle = self.root / 'app-library-bundle'
