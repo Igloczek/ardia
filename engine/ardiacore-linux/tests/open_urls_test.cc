@@ -46,12 +46,10 @@ void Policy() {
   assert(!open_urls::SwitchKeepsChromiumOpening("user-data-dir"));
   assert(!open_urls::SwitchKeepsChromiumOpening("--incognito"));
   assert(!open_urls::SwitchKeepsChromiumOpening(""));
-  assert(open_urls::ChromiumOpensWebApp(false, "mldnpnnoiloahfhddhobgjeophloidmo", ""));
-  assert(open_urls::ChromiumOpensWebApp(false, "", "https://example.com/"));
-  for (const char* refused : {"", "foo", "chrome://settings/", "javascript:alert(1)"}) {
-    assert(!open_urls::ChromiumOpensWebApp(false, "", refused));
-  }
-  assert(!open_urls::ChromiumOpensWebApp(true, "mldnpnnoiloahfhddhobgjeophloidmo", "https://example.com/"));
+  assert(open_urls::ChromiumOpensWebApp(false, "mldnpnnoiloahfhddhobgjeophloidmo", false));
+  assert(open_urls::ChromiumOpensWebApp(false, "", true));
+  assert(!open_urls::ChromiumOpensWebApp(false, "", false));
+  assert(!open_urls::ChromiumOpensWebApp(true, "mldnpnnoiloahfhddhobgjeophloidmo", true));
 }
 
 void Instances() {

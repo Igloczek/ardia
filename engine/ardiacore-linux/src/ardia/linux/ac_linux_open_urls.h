@@ -31,7 +31,7 @@ bool SchemeGoesToShell(std::string_view url);
 bool ShellTakesUrl(std::string_view url);
 bool ShellTakesLaunch(const Launch& launch);
 bool ShellOpensWindowFor(const Launch& launch);
-bool ChromiumOpensWebApp(bool background, std::string_view app_id, std::string_view app);
+bool ChromiumOpensWebApp(bool background, std::string_view app_id, bool has_app_url);
 
 struct Activation {
   std::string token;

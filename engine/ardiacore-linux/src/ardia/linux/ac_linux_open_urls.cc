@@ -57,8 +57,8 @@ bool ShellOpensWindowFor(const Launch& launch) {
   return std::ranges::none_of(launch.switches, SwitchKeepsChromiumOpening);
 }
 
-bool ChromiumOpensWebApp(bool background, std::string_view app_id, std::string_view app) {
-  return !background && (!app_id.empty() || ShellTakesUrl(app));
+bool ChromiumOpensWebApp(bool background, std::string_view app_id, bool has_app_url) {
+  return !background && (!app_id.empty() || has_app_url);
 }
 
 Inbox::Inbox() = default;

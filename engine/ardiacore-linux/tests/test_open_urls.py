@@ -60,6 +60,15 @@ class OpenUrlsTests(unittest.TestCase):
         self.assertIn('chromium chromium-linux-open-urls.patch linux', series)
         self.assertLess(series.index('chromium chromium-linux-open-urls.patch linux'), series.index('layer engine/chromium'))
 
+    def test_app_urls_use_chromium_validation_instead_of_shell_link_syntax(self):
+        glue = (LINUX / 'ac_linux_launch_urls.cc').read_text()
+        policy = glue[glue.index('bool IsAppUrl('):glue.index('\n}', glue.index('bool IsAppUrl('))]
+        self.assertIn('GURL url(command_line.GetSwitchValueASCII("app"))', policy)
+        self.assertIn('if (url.is_empty() || !url.is_valid()) return false;', policy)
+        self.assertIn('url.SchemeIsHTTPOrHTTPS() || url.SchemeIs(url::kFileScheme) ||', policy)
+        self.assertIn('ChildProcessSecurityPolicy::GetInstance()->IsWebSafeScheme(url.GetScheme())', policy)
+        self.assertIn('ChromiumOpensWebApp(background, launch.GetSwitchValueASCII("app-id"), IsAppUrl(launch))', glue)
+
     def test_the_glue_decides_from_the_core_and_strips_only_the_urls(self):
         glue = (LINUX / 'ac_linux_launch_urls.cc').read_text()
         take = glue[glue.index('bool TakeLinuxLaunchUrls('):glue.index('base::CommandLine LinuxLaunchWithoutUrls(')]
