@@ -81,6 +81,17 @@ base::CommandLine LinuxLaunchWithoutUrls(const base::CommandLine& command_line) 
   return launch;
 }
 
+base::CommandLine LinuxLaunchForChromium(const base::CommandLine& command_line) {
+  base::CommandLine launch(command_line);
+  launch.RemoveSwitch(linux_open_urls::kAddedNoStartupWindow);
+  const bool background = ardiacore::BackgroundInstance() || launch.HasSwitch(ardiacore::kBackgroundSwitch);
+  if (linux_open_urls::ChromiumOpensWebApp(background, launch.GetSwitchValueNative("app-id"),
+                                           launch.GetSwitchValueNative("app"))) {
+    launch.RemoveSwitch("no-startup-window");
+  }
+  return launch;
+}
+
 bool LinuxOpenUrlsPending() {
   return !Pending().empty() || WindowRequested();
 }

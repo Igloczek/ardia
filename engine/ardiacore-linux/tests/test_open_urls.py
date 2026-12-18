@@ -47,6 +47,10 @@ class OpenUrlsTests(unittest.TestCase):
         self.assertEqual(patch.count('ArdiaShellTakesLaunchUrls('), 3)
         startup = patch[patch.index('"StartupBrowserCreator::Start"'):]
         self.assertIn('+    return ProcessCmdLineImpl(ardia::LinuxLaunchWithoutUrls(cmd_line), cur_dir,', startup)
+        launch = patch[patch.index('     const Profiles& last_opened_profiles) {'):]
+        self.assertIn('+  if (command_line.HasSwitch(ardia::linux_open_urls::kAddedNoStartupWindow)) {\n'
+                      '+    return ProcessCmdLineImpl(ardia::LinuxLaunchForChromium(command_line),', launch)
+        self.assertLess(launch.index('LinuxLaunchForChromium'), launch.index('CHECK_CURRENTLY_ON'))
         running = patch[patch.rindex('+#if BUILDFLAG(IS_LINUX)'):]
         self.assertIn('+      ArdiaShellTakesLaunchUrls(command_line, cur_dir, profile, false)) {\n+    return;', running)
         self.assertLess(running.index('ArdiaShellTakesLaunchUrls'), running.index('Profiles last_opened_profiles;'))
