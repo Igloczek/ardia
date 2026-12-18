@@ -2805,10 +2805,12 @@ prerequisite for naming the Linux executable `ardia`.
   singleton hands that command line to the running browser, so stock Chromium would open nothing. Ardia marks the
   switch it adds with `--ardia-added-no-startup-window`. `ProcessCmdLineImpl` (`chromium-linux-open-urls.patch`) drops
   the marked switch for a launch that names a web app (`ChromiumOpensWebApp`: a nonempty `--app-id`, or an `--app` URL
-  accepted by Chromium’s app URL policy), unless the instance or the launch is hidden. So an installed app's desktop entry opens the
-  app, both when it starts Ardia and when it reaches a running one. A `--no-startup-window` the user passes is never
-  dropped. A launch with no
-  links and no switch that keeps Chromium's own path (`ShellOpensWindowFor` in `ac_linux_open_urls.cc`) instead becomes
+  accepted by Chromium's app URL policy), unless the instance or the launch is hidden. An installed app's desktop
+  entry opens the app whether Ardia is already running or starts with the launch. Chromium can replay the marked
+  command line on restart to reopen the app. A caller that passes `--no-startup-window` without the marker keeps
+  window suppression. Wrappers that reuse Chromium's arguments must remove `--ardia-added-no-startup-window`
+  when requesting explicit suppression. A launch with no links and no switch that keeps Chromium's own path
+  (`ShellOpensWindowFor` in `ac_linux_open_urls.cc`) instead becomes
   a window request: the app host emits the `openWindow` bridge event, and the app brings back the last window it kept
   when no main window is open, or opens a new one when one is. A hidden (`ARDIA_BACKGROUND`) instance keeps Chromium's
   path.
