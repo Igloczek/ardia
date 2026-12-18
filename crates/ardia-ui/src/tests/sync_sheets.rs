@@ -415,6 +415,51 @@ fn remote_profile_add_only_highlights_and_adds_the_clicked_profile(cx: &mut Test
 }
 
 #[gpui::test]
+fn recovery_requests_explain_empty_and_failed_replies(cx: &mut TestAppContext) {
+    let host = MockUiHost::fresh();
+    host.set_sync_status(on(SyncState::Updated));
+    let handle = open(cx, &host);
+    let image = gpui::Image::from_bytes(
+        gpui::ImageFormat::Png,
+        include_bytes!("../../assets/new-tab-mark.png").to_vec(),
+    );
+    for (command, empty, success) in [
+        (
+            "showCode",
+            SyncAnswer::Image(None),
+            SyncAnswer::Image(Some(Arc::new(image))),
+        ),
+        (
+            "toggleWords",
+            SyncAnswer::Words(None),
+            SyncAnswer::Words(Some((0..24).map(|i| format!("w{i}")).collect())),
+        ),
+    ] {
+        run(cx, handle, "connect");
+        assert!(!shown(cx, handle, "sync-connect-verification"));
+        host.queue_sync_answer(empty);
+        run(cx, handle, command);
+        assert!(shown(cx, handle, "sync-connect-verification"));
+        assert!(shown(cx, handle, "sync-show-code"));
+        assert!(!shown(cx, handle, "sync-words"));
+
+        host.queue_sync_answer(SyncAnswer::Failed("internal details".into()));
+        run(cx, handle, command);
+        assert!(shown(cx, handle, "sync-connect-failed"));
+        assert!(!shown(cx, handle, "sync-connect-verification"));
+        assert!(shown(cx, handle, "sync-show-code"));
+        assert!(!shown(cx, handle, "sync-words"));
+
+        host.queue_sync_answer(success);
+        run(cx, handle, command);
+        assert_eq!(shown(cx, handle, "sync-show-code"), command != "showCode");
+        assert_eq!(shown(cx, handle, "sync-words"), command == "toggleWords");
+        assert!(!shown(cx, handle, "sync-connect-failed"));
+        run(cx, handle, "close");
+    }
+}
+
+#[gpui::test]
 fn connecting_another_device_reveals_the_code_and_words(cx: &mut TestAppContext) {
     let host = MockUiHost::fresh();
     let handle = open(cx, &host);
