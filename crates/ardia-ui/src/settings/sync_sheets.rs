@@ -128,6 +128,7 @@ impl SyncSheet {
 #[derive(Default)]
 pub struct SyncUi {
     pub sheet: Option<SyncSheet>,
+    sheet_generation: u64,
     pub phrase_input: Option<Entity<TextInput>>,
     pub folder: Option<FolderInfo>,
     pub choosing_google_drive: bool,
@@ -227,6 +228,7 @@ fn open(
 ) {
     let phrase = matches!(sheet, SyncSheet::Phrase { .. });
     let kit = matches!(sheet, SyncSheet::RecoveryKit { .. });
+    view.sync.sheet_generation = view.sync.sheet_generation.wrapping_add(1);
     view.sync.sheet = Some(sheet);
     if phrase {
         let input = phrase_input(view, window, cx);
@@ -521,6 +523,36 @@ fn enter_phrase(
     );
 }
 
+fn request_recovery(
+    view: &mut SettingsWindowView,
+    action: SyncAction,
+    cx: &mut Context<SettingsWindowView>,
+) {
+    let generation = view.sync.sheet_generation;
+    let show_code = matches!(action, SyncAction::RecoveryQrCode);
+    ask(view, action, cx, move |view, answer, _| {
+        if view.sync.sheet_generation == generation
+            && let Some(SyncSheet::Connect {
+                qr,
+                words,
+                feedback,
+            }) = view.sync.sheet.as_mut()
+        {
+            *feedback = match answer {
+                SyncAnswer::Image(image) if show_code => {
+                    *qr = image;
+                    qr.is_none().then_some(RecoveryFeedback::CodeHidden)
+                }
+                SyncAnswer::Words(found) if !show_code => {
+                    *words = found;
+                    words.is_none().then_some(RecoveryFeedback::WordsHidden)
+                }
+                _ => Some(RecoveryFeedback::Failed),
+            };
+        }
+    });
+}
+
 pub fn run(
     view: &mut SettingsWindowView,
     id: &str,
@@ -706,35 +738,12 @@ pub fn run(
             _ => {}
         },
         "phraseConnect" => submit_phrase(view, cx),
-        "showCode" => ask(view, SyncAction::RecoveryQrCode, cx, |view, answer, _| {
-            if let Some(SyncSheet::Connect { qr, feedback, .. }) = view.sync.sheet.as_mut() {
-                *feedback = match answer {
-                    SyncAnswer::Image(image) => {
-                        *qr = image;
-                        qr.is_none().then_some(RecoveryFeedback::CodeHidden)
-                    }
-                    _ => Some(RecoveryFeedback::Failed),
-                };
-            }
-        }),
+        "showCode" => request_recovery(view, SyncAction::RecoveryQrCode, cx),
         "toggleWords" => {
             if let Some(SyncSheet::Connect { words, .. }) = view.sync.sheet.as_mut()
                 && words.take().is_none()
             {
-                ask(view, SyncAction::RecoveryWords, cx, |view, answer, _| {
-                    if let Some(SyncSheet::Connect {
-                        words, feedback, ..
-                    }) = view.sync.sheet.as_mut()
-                    {
-                        *feedback = match answer {
-                            SyncAnswer::Words(found) => {
-                                *words = found;
-                                words.is_none().then_some(RecoveryFeedback::WordsHidden)
-                            }
-                            _ => Some(RecoveryFeedback::Failed),
-                        };
-                    }
-                });
+                request_recovery(view, SyncAction::RecoveryWords, cx);
             }
         }
         "copyWords" => ask(view, SyncAction::CopyRecoveryPhrase, cx, |_, _, _| {}),

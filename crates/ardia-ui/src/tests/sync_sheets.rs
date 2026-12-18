@@ -415,6 +415,43 @@ fn remote_profile_add_only_highlights_and_adds_the_clicked_profile(cx: &mut Test
 }
 
 #[gpui::test]
+fn reopened_connect_ignores_replies_from_the_previous_sheet(cx: &mut TestAppContext) {
+    let host = MockUiHost::fresh();
+    host.set_sync_status(on(SyncState::Updated));
+    let handle = open(cx, &host);
+    let image = gpui::Image::from_bytes(
+        gpui::ImageFormat::Png,
+        include_bytes!("../../assets/new-tab-mark.png").to_vec(),
+    );
+    run(cx, handle, "connect");
+    for (command, answer) in [
+        ("showCode", SyncAnswer::Image(None)),
+        ("toggleWords", SyncAnswer::Failed("unavailable".into())),
+        ("showCode", SyncAnswer::Image(Some(Arc::new(image)))),
+        (
+            "toggleWords",
+            SyncAnswer::Words(Some(vec!["example".into(); 24])),
+        ),
+    ] {
+        host.queue_sync_answer(answer);
+        handle.with_view(cx, |view, window, cx| {
+            for action in [command, "close", "connect"] {
+                view.handle(
+                    Msg::Command(SharedString::from(format!("settings:sync:{action}"))),
+                    window,
+                    cx,
+                );
+            }
+        });
+        cx.run_until_parked();
+        assert!(shown(cx, handle, "sync-show-code"));
+        assert!(!shown(cx, handle, "sync-words"));
+        assert!(!shown(cx, handle, "sync-connect-verification"));
+        assert!(!shown(cx, handle, "sync-connect-failed"));
+    }
+}
+
+#[gpui::test]
 fn recovery_requests_explain_empty_and_failed_replies(cx: &mut TestAppContext) {
     let host = MockUiHost::fresh();
     host.set_sync_status(on(SyncState::Updated));
